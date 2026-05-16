@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NLP Study Notes — Word Embeddings</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1929;
+    --surface2: #232236;
+    --accent: #e8c547;
+    --accent2: #ff6b6b;
+    --accent3: #4ecdc4;
+    --accent4: #a78bfa;
+    --text: #fffffe;
+    --text-muted: #a7a9be;
+    --border: #2e2d45;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: 16px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* Decorative background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    right: -20%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(232,197,71,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 32px;
+    margin-bottom: 48px;
+  }
+
+  .course-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(232,197,71,0.1);
+    border: 1px solid rgba(232,197,71,0.3);
+    padding: 5px 12px;
+    border-radius: 2px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 1.05rem;
+  }
+
+  /* TOC */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 24px 28px;
+    margin-bottom: 48px;
+    border-radius: 2px;
+  }
+
+  .toc h3 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+
+  .toc ol {
+    padding-left: 20px;
+  }
+
+  .toc li {
+    margin-bottom: 5px;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+  }
+
+  .toc a {
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .toc a:hover { color: var(--accent); }
+
+  /* Sections */
+  .section {
+    margin-bottom: 56px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 600;
+    min-width: 30px;
+  }
+
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    flex: 1;
+  }
+
+  h3 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--accent3);
+    margin: 24px 0 10px;
+    letter-spacing: 0.3px;
+  }
+
+  p { margin-bottom: 12px; color: var(--text-muted); }
+  strong { color: var(--text); font-weight: 600; }
+  em { color: var(--accent); font-style: normal; font-weight: 600; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 10px;
+  }
+
+  /* Highlight boxes */
+  .highlight {
+    background: rgba(232,197,71,0.07);
+    border-left: 3px solid var(--accent);
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .highlight.blue {
+    background: rgba(78,205,196,0.07);
+    border-left-color: var(--accent3);
+  }
+
+  .highlight.purple {
+    background: rgba(167,139,250,0.07);
+    border-left-color: var(--accent4);
+  }
+
+  .highlight.red {
+    background: rgba(255,107,107,0.07);
+    border-left-color: var(--accent2);
+  }
+
+  /* Lists */
+  ul, ol {
+    padding-left: 22px;
+    margin-bottom: 14px;
+  }
+
+  li {
+    margin-bottom: 6px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  li strong { color: var(--text); }
+
+  /* Code */
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    background: rgba(255,255,255,0.07);
+    padding: 2px 6px;
+    border-radius: 3px;
+    color: var(--accent3);
+  }
+
+  pre {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 18px 20px;
+    border-radius: 4px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: #a8d8a8;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.88rem;
+  }
+
+  th {
+    background: var(--surface2);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  td {
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    vertical-align: top;
+  }
+
+  tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+
+  /* Grid layout */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+  }
+
+  @media (max-width: 640px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  /* Formula box */
+  .formula {
+    background: var(--surface2);
+    border: 1px solid rgba(167,139,250,0.3);
+    border-radius: 4px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--accent4);
+    text-align: center;
+  }
+
+  /* Comparison badge */
+  .badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 2px;
+    margin-right: 6px;
+  }
+  .badge-cbow { background: rgba(78,205,196,0.2); color: var(--accent3); border: 1px solid rgba(78,205,196,0.4); }
+  .badge-skip { background: rgba(167,139,250,0.2); color: var(--accent4); border: 1px solid rgba(167,139,250,0.4); }
+  .badge-glove { background: rgba(232,197,71,0.2); color: var(--accent); border: 1px solid rgba(232,197,71,0.4); }
+
+  /* Summary box */
+  .summary-box {
+    background: linear-gradient(135deg, rgba(232,197,71,0.08), rgba(78,205,196,0.05));
+    border: 1px solid rgba(232,197,71,0.25);
+    border-radius: 4px;
+    padding: 24px 28px;
+    margin: 24px 0;
+  }
+
+  .summary-box h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  /* Divider */
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 36px 0;
+  }
+
+  /* Step indicator */
+  .step {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    background: rgba(232,197,71,0.15);
+    border: 1px solid rgba(232,197,71,0.4);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    margin-top: 2px;
+  }
+
+  .step-content { flex: 1; }
+
+  /* Footer */
+  .footer {
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-align: center;
+    opacity: 0.6;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="course-tag">NLP · Final Exam Notes · Week 2</div>
+    <h1>Word <span>Embeddings</span></h1>
+    <p class="subtitle">Count Vectorization → Word2Vec (CBOW & Skip-Gram) → GloVe</p>
+  </div>
+
+  <!-- Table of Contents -->
+  <div class="toc">
+    <h3>Contents</h3>
+    <ol>
+      <li><a href="#count">Count Vectorization</a></li>
+      <li><a href="#limitations">Limitations of Count-Based Methods</a></li>
+      <li><a href="#onehot">One-Hot Encoding</a></li>
+      <li><a href="#embeddings">Word Embeddings — Core Idea</a></li>
+      <li><a href="#word2vec">Word2Vec Overview</a></li>
+      <li><a href="#cbow">CBOW — Continuous Bag of Words</a></li>
+      <li><a href="#skipgram">Skip-Gram</a></li>
+      <li><a href="#compare">CBOW vs Skip-Gram Comparison</a></li>
+      <li><a href="#glove">GloVe — Global Vectors</a></li>
+      <li><a href="#quickref">Quick Reference Summary</a></li>
+    </ol>
+  </div>
+
+  <!-- ========== 1. COUNT VECTORIZATION ========== -->
+  <div class="section" id="count">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2>Count Vectorization</h2>
+    </div>
+
+    <p><strong>CountVectorizer</strong> transforms a collection of text documents into a <em>document-term matrix (DTM)</em> of token counts, usable as input for ML algorithms.</p>
+
+    <h3>Three Steps</h3>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <strong>Tokenization</strong>
+        <p>Split text into individual tokens. Optionally remove stop words ("the", "and", etc.).</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <strong>Build Vocabulary</strong>
+        <p>Create a set of unique words across all documents. Assign each word a unique index (sorted alphabetically).</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <strong>Count Occurrences → Document-Term Matrix</strong>
+        <p><strong>Rows</strong> = documents &nbsp;|&nbsp; <strong>Columns</strong> = vocabulary words &nbsp;|&nbsp; <strong>Values</strong> = word count in that document</p>
+      </div>
+    </div>
+
+    <h3>Worked Example</h3>
+    <div class="card">
+      <div class="card-title">Documents</div>
+      <p>Doc 0: "I love programming." &nbsp;|&nbsp; Doc 1: "Programming is fun." &nbsp;|&nbsp; Doc 2: "I love to code."</p>
+      <p><strong>Vocabulary (sorted):</strong> code→0, fun→1, i→2, is→3, love→4, programming→5, to→6</p>
+    </div>
+
+    <table>
+      <tr><th>Doc</th><th>code</th><th>fun</th><th>i</th><th>is</th><th>love</th><th>programming</th><th>to</th></tr>
+      <tr><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+      <tr><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+      <tr><td>2</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+    </table>
+
+    <pre><code>from sklearn.feature_extraction.text import CountVectorizer
+vectorizer = CountVectorizer()
+X = vectorizer.fit_transform(documents)
+print(vectorizer.get_feature_names_out())
+print(X.toarray())</code></pre>
+  </div>
+
+  <!-- ========== 2. LIMITATIONS ========== -->
+  <div class="section" id="limitations">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2>Limitations of Count-Based Methods</h2>
+    </div>
+    <p>Both <strong>CountVectorizer</strong> and <strong>TF-IDF</strong> share these critical weaknesses:</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">1 · Sparsity</div>
+        <p>Produce sparse matrices — mostly zeros — leading to high memory usage and inefficient computation.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">2 · High Dimensionality</div>
+        <p>Feature space size = vocabulary size (can be huge). Causes the <strong>"curse of dimensionality"</strong> → overfitting.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">3 · No Semantic Understanding</div>
+        <p>Synonyms are treated as completely different features. No concept of word meaning or relationships.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">4 · Ignores Word Order</div>
+        <p>Sentences with same words in different orders are treated identically → loss of contextual meaning.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">5 · Feature Engineering Needed</div>
+        <p>Requires preprocessing: stemming, lemmatization, stopword removal — adds pipeline complexity.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">6 · Out-of-Vocabulary (OOV)</div>
+        <p>Words not in the training vocabulary are completely ignored → information loss on new data.</p>
+      </div>
+    </div>
+
+    <div class="highlight red">
+      <strong>Key insight for exam:</strong> These limitations motivated the development of word embeddings — dense, low-dimensional, semantically meaningful vectors.
+    </div>
+  </div>
+
+  <!-- ========== 3. ONE-HOT ENCODING ========== -->
+  <div class="section" id="onehot">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2>One-Hot Encoding</h2>
+    </div>
+
+    <p>A technique to convert <strong>categorical variables</strong> into a binary format usable by ML algorithms. Creates a binary column for each category.</p>
+
+    <h3>Example — Color Feature</h3>
+    <table>
+      <tr><th>Index</th><th>Color</th><th>Color_Red</th><th>Color_Green</th><th>Color_Blue</th></tr>
+      <tr><td>0</td><td>Red</td><td>1</td><td>0</td><td>0</td></tr>
+      <tr><td>1</td><td>Green</td><td>0</td><td>1</td><td>0</td></tr>
+      <tr><td>2</td><td>Blue</td><td>0</td><td>0</td><td>1</td></tr>
+      <tr><td>3</td><td>Green</td><td>0</td><td>1</td><td>0</td></tr>
+    </table>
+
+    <div class="grid-2">
+      <div class="highlight blue">
+        <strong>Benefit — No Ordinality:</strong> Avoids implying a numeric order between categories (e.g., Red ≠ 1 &lt; Blue = 3).
+      </div>
+      <div class="highlight blue">
+        <strong>Benefit — Compatibility:</strong> Makes categorical data numeric, compatible with ML algorithms.
+      </div>
+    </div>
+
+    <h3>Problem: High-Cardinality Categories</h3>
+    <p>When a categorical feature has many unique values, one-hot encoding explodes the feature space:</p>
+    <ul>
+      <li><strong>Curse of Dimensionality</strong> → overfitting with limited data</li>
+      <li><strong>Increased Computational Cost</strong> → slower training and inference</li>
+    </ul>
+
+    <h3>Strategies for High Cardinality</h3>
+    <ul>
+      <li><strong>Frequency Encoding:</strong> Replace each category with its frequency count (e.g., Red=100, Green=50, Blue=30)</li>
+      <li><strong>Target Encoding (Mean Encoding):</strong> Replace each category with the mean of the target variable for that category. Use k-fold cross-validation to prevent overfitting.</li>
+    </ul>
+
+    <pre><code>import pandas as pd
+df = pd.DataFrame({'Color': ['Red', 'Green', 'Blue', 'Green', 'Red']})
+one_hot_encoded_df = pd.get_dummies(df, columns=['Color'])
+print(one_hot_encoded_df)</code></pre>
+
+    <div class="highlight">
+      <strong>In Word2Vec / CBOW:</strong> One-hot vectors are used as inputs to the neural network. A vocabulary of V words → each word is a V-dimensional vector with a single 1 at its index position.
+    </div>
+  </div>
+
+  <!-- ========== 4. WORD EMBEDDINGS CORE IDEA ========== -->
+  <div class="section" id="embeddings">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2>Word Embeddings — Core Idea</h2>
+    </div>
+
+    <p><strong>Goal:</strong> Learn a function <code>W(word)</code> that maps each word to a dense, low-dimensional vector that captures semantic meaning.</p>
+
+    <div class="highlight">
+      <strong>Key Property:</strong> Relationships between words correspond to differences between vectors.<br><br>
+      <code>W("woman") − W("man") ≈ W("aunt") − W("uncle")</code><br>
+      <code>W("woman") − W("man") ≈ W("queen") − W("king")</code>
+    </div>
+
+    <h3>Design Questions</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">How big should the embedding space be?</div>
+        <p>Trade-off: <strong>larger</strong> = more capacity but risk of overfitting and high computation. <strong>Smaller</strong> = efficient but may lose information. Typical: 50–300 dimensions.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">How do we find W?</div>
+        <p>Learned as part of a <strong>prediction or classification task</strong> involving neighboring words (context). The embedding is a useful byproduct of solving the prediction task.</p>
+      </div>
+    </div>
+
+    <h3>Early Approach — Learning via Context Validity</h3>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">Take sets of 5 real words from text (e.g., "one of the best places").</div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">Corrupt half by replacing the middle word with a random word (e.g., "one of function best places").</div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">Train model W (maps word → 50-dim vector) + classifier R to predict "valid" or "invalid".</div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">Optimize parameters Q to improve predictions → embeddings emerge naturally.</div>
+    </div>
+  </div>
+
+  <!-- ========== 5. WORD2VEC OVERVIEW ========== -->
+  <div class="section" id="word2vec">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2>Word2Vec Overview</h2>
+    </div>
+
+    <p><strong>Word2Vec</strong> learns word embeddings by predicting words using context. It has two architectures:</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">CBOW — Continuous Bag of Words</div>
+        <p><strong>Input:</strong> Context words (surrounding words)<br><strong>Output:</strong> Target (center) word</p>
+        <p>Predict the missing center word from its neighbors.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Skip-Gram</div>
+        <p><strong>Input:</strong> Target (center) word<br><strong>Output:</strong> Context words (surrounding)</p>
+        <p>Predict the surrounding words given the center word.</p>
+      </div>
+    </div>
+
+    <p>Both models share the same neural network architecture but with reversed input/output. After training, the <strong>weight matrices</strong> contain the word embeddings.</p>
+  </div>
+
+  <!-- ========== 6. CBOW ========== -->
+  <div class="section" id="cbow">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2>CBOW — Continuous Bag of Words</h2>
+    </div>
+
+    <div class="highlight blue">
+      <strong>Task:</strong> Given context words, predict the target (center) word.<br>
+      <code>p(wt | wc1, wc2, ..., wcn) = softmax(W' · v̂)</code>
+    </div>
+
+    <h3>Architecture</h3>
+    <ul>
+      <li><strong>Input Layer:</strong> One-hot vectors (V-dimensional) for each context word</li>
+      <li><strong>Hidden Layer:</strong> N-dimensional (N = embedding size). No activation function!</li>
+      <li><strong>Output Layer:</strong> V-dimensional, uses <strong>Softmax</strong> to produce probabilities</li>
+    </ul>
+
+    <h3>Two Weight Matrices to Learn</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Input Weight Matrix W (V×N)</div>
+        <p>Maps one-hot encoded context words → dense vectors. Each row = embedding for one word.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Output Weight Matrix W' (N×V)</div>
+        <p>Maps the dense hidden vector → output space to predict the target word.</p>
+      </div>
+    </div>
+
+    <h3>Forward Pass — Step by Step</h3>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <strong>One-hot encode</strong> each context word (e.g., "cat" → [0,1,0,0,...,0])
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <strong>Lookup embedding</strong>: Multiply W<sup>T</sup> × one-hot vector to get the word's dense vector (just picks the corresponding row of W).
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <strong>Average context vectors</strong>: v̂ = (v_cat + v_on) / 2 (or sum)
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <strong>Compute output scores</strong>: z = W'<sub>(N×V)</sub> × v̂
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-content">
+        <strong>Apply Softmax</strong>: ŷ = softmax(z) → probability distribution over vocabulary
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">6</div>
+      <div class="step-content">
+        <strong>Optimize</strong> W and W' using SGD or Adam to maximize probability of the correct target word.
+      </div>
+    </div>
+
+    <h3>Worked Example</h3>
+    <div class="card">
+      <div class="card-title">Sentence: "The cat sat on the mat." Window = 2</div>
+      <p><strong>Target:</strong> "sat" (index 2) &nbsp;|&nbsp; <strong>Context words:</strong> "the", "cat"</p>
+      <p><strong>Vocabulary:</strong> {cat→0, dog→1, sat→2, on→3, the→4} (V=5, N=3)</p>
+      <ul>
+        <li>One-hot "the": [0, 0, 0, 0, 1]</li>
+        <li>One-hot "cat": [0, 1, 0, 0, 0]</li>
+        <li>v_the = W<sup>T</sup> × [0,0,0,0,1] = [0.3, 0.5, 0.7]</li>
+        <li>v_cat = W<sup>T</sup> × [0,1,0,0,0] = [0.1, 0.2, 0.3]</li>
+        <li>v̂ = ([0.3,0.5,0.7] + [0.1,0.2,0.3]) / 2 = [0.2, 0.35, 0.5]</li>
+        <li>z = W' × v̂ → then softmax → want high probability at index 2 ("sat")</li>
+      </ul>
+    </div>
+
+    <h3>What is the Embedding?</h3>
+    <div class="highlight">
+      After training, <strong>the rows of W (or W')</strong> are the word embeddings. Each row corresponds to one word in the vocabulary. We can use W, W', or their average.
+    </div>
+
+    <h3>Sliding Window</h3>
+    <p>The <strong>window size</strong> determines how many words on each side of the target to include as context. Window = 2 means 2 words before and 2 words after.</p>
+
+    <h3>CBOW Limitations</h3>
+    <ul>
+      <li><strong>Context Independence:</strong> All context words treated equally — no consideration of order</li>
+      <li><strong>Sensitive to window size:</strong> Too small = insufficient context; too large = irrelevant words</li>
+      <li><strong>OOV Words:</strong> Cannot handle words not seen during training</li>
+      <li><strong>Large data requirement:</strong> Needs lots of training data to work well</li>
+      <li><strong>Loss of Information:</strong> Averaging dilutes the contribution of informative context words</li>
+    </ul>
+  </div>
+
+  <!-- ========== 7. SKIP-GRAM ========== -->
+  <div class="section" id="skipgram">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2>Skip-Gram</h2>
+    </div>
+
+    <div class="highlight purple">
+      <strong>Task (reverse of CBOW):</strong> Given the center word, predict the surrounding context words.<br>
+      <code>ŷ = SoftMax(Z) &nbsp; where &nbsp; Z = V<sup>T</sup> · U</code>
+    </div>
+
+    <h3>Architecture</h3>
+    <ul>
+      <li><strong>Input:</strong> One-hot vector of the single target (center) word</li>
+      <li><strong>Hidden Layer:</strong> N-dimensional. <strong>No activation function.</strong></li>
+      <li><strong>Output:</strong> Softmax over vocabulary — repeated for each context position</li>
+      <li>Hidden layer vector <strong>v</strong> (input embedding) stays the same; output vector <strong>u</strong> changes per context word</li>
+    </ul>
+
+    <h3>Example — Skip-Gram</h3>
+    <div class="card">
+      <div class="card-title">Vocabulary: 10,000 words | Embedding: 300 features</div>
+      <p>Hidden layer weight matrix = 10,000 × 300</p>
+      <p>One-hot input vector [0, 0, 0, 1, 0] × W → selects the 4th row → word vector [10, 12, 19, ...]</p>
+      <p>This is why the hidden layer weight matrix IS the "word vector lookup table".</p>
+    </div>
+
+    <h3>Skip-Gram Limitations</h3>
+    <ul>
+      <li><strong>Slower training:</strong> Must predict multiple output words per input</li>
+      <li><strong>Complexity in output:</strong> High vocabulary sizes make prediction harder</li>
+      <li><strong>OOV words:</strong> Same problem as CBOW</li>
+      <li><strong>Negative Sampling Bias:</strong> Negative sampling (used to speed up training) can introduce bias</li>
+    </ul>
+
+    <div class="highlight blue">
+      <strong>Practical note:</strong> Skip-Gram generally outperforms CBOW in practice, especially for rare words, because it treats each context word as a separate training example (more training signal from the same data).
+    </div>
+  </div>
+
+  <!-- ========== 8. COMPARISON ========== -->
+  <div class="section" id="compare">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <h2>CBOW vs Skip-Gram Comparison</h2>
+    </div>
+
+    <table>
+      <tr>
+        <th>Aspect</th>
+        <th><span class="badge badge-cbow">CBOW</span></th>
+        <th><span class="badge badge-skip">Skip-Gram</span></th>
+      </tr>
+      <tr>
+        <td><strong>Input</strong></td>
+        <td>Context words</td>
+        <td>Center word</td>
+      </tr>
+      <tr>
+        <td><strong>Output (target)</strong></td>
+        <td>Center word</td>
+        <td>Context words</td>
+      </tr>
+      <tr>
+        <td><strong>Training speed</strong></td>
+        <td>Faster</td>
+        <td>Slower</td>
+      </tr>
+      <tr>
+        <td><strong>Works better for</strong></td>
+        <td>Frequent words, smaller data</td>
+        <td>Rare words, large data</td>
+      </tr>
+      <tr>
+        <td><strong>Practical performance</strong></td>
+        <td>Good</td>
+        <td>Often better (scales better)</td>
+      </tr>
+      <tr>
+        <td><strong>gensim parameter</strong></td>
+        <td><code>sg=0</code></td>
+        <td><code>sg=1</code></td>
+      </tr>
+    </table>
+
+    <pre><code># Both models in gensim
+from gensim.models import Word2Vec
+
+# CBOW
+cbow = Word2Vec(sentences, vector_size=10, window=2, min_count=1, sg=0)
+
+# Skip-Gram
+skipgram = Word2Vec(sentences, vector_size=10, window=2, min_count=1, sg=1)
+
+# Similarity
+cbow.wv.most_similar('cat')  # → [('the', 0.56), ('sat', 0.45), ('dog', 0.40)]</code></pre>
+
+    <h3>Interpreting Word Vectors</h3>
+    <ul>
+      <li><strong>Vector values:</strong> Represent position of the word in embedding space</li>
+      <li><strong>Semantically similar words</strong> → vectors are close together in this space</li>
+      <li><strong>Cosine similarity:</strong> Used to measure how similar two word vectors are (1 = identical, 0 = orthogonal)</li>
+      <li><strong>Analogy tasks:</strong> vector("king") − vector("man") + vector("woman") ≈ vector("queen")</li>
+      <li><strong>Dimensionality is a hyperparameter</strong> → higher = more info captured but risk overfitting; typical: 50–300</li>
+    </ul>
+  </div>
+
+  <!-- ========== 9. GLOVE ========== -->
+  <div class="section" id="glove">
+    <div class="section-header">
+      <span class="section-num">09</span>
+      <h2>GloVe — Global Vectors for Word Representation</h2>
+    </div>
+
+    <div class="highlight">
+      <strong>Key Difference from Word2Vec:</strong> GloVe leverages <em>global</em> word co-occurrence statistics from the entire corpus, whereas Word2Vec focuses on local context windows.
+    </div>
+
+    <h3>Key Features</h3>
+    <ul>
+      <li><strong>Global Statistical Information:</strong> Uses global co-occurrence counts across the whole corpus</li>
+      <li><strong>Dimensionality Reduction:</strong> Matrix factorization reduces the large co-occurrence matrix to dense vectors</li>
+      <li><strong>Semantic Relationships:</strong> Supports vector arithmetic (king − man + woman ≈ queen)</li>
+      <li><strong>Pre-trained Models Available:</strong> Wikipedia + Common Crawl; no need to train from scratch</li>
+    </ul>
+
+    <h3>Step 1 — Co-occurrence Matrix</h3>
+    <p>Build a matrix X where <code>X<sub>ij</sub></code> = how many times word i appears in the context of word j (within a context window).</p>
+
+    <div class="card">
+      <div class="card-title">Example Corpus: "The cat sat on the mat." + "The dog sat on the log."</div>
+      <table>
+        <tr><th></th><th>cat</th><th>dog</th><th>sat</th><th>on</th><th>the</th><th>mat</th><th>log</th></tr>
+        <tr><td><strong>cat</strong></td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+        <tr><td><strong>dog</strong></td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+        <tr><td><strong>sat</strong></td><td>1</td><td>1</td><td>0</td><td>2</td><td>2</td><td>1</td><td>1</td></tr>
+        <tr><td><strong>on</strong></td><td>1</td><td>1</td><td>2</td><td>0</td><td>2</td><td>1</td><td>1</td></tr>
+        <tr><td><strong>mat</strong></td><td>1</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+      </table>
+    </div>
+
+    <h3>Step 2 — Objective Function (Matrix Factorization)</h3>
+    <p>GloVe finds word vectors V<sub>i</sub> and V<sub>j</sub> by minimizing:</p>
+
+    <div class="formula">
+      J = Σ f(X<sub>ij</sub>) (V<sub>i</sub>·V<sub>j</sub> + b<sub>i</sub> + b<sub>j</sub> − log(X<sub>ij</sub>))<sup>2</sup>
+    </div>
+
+    <table>
+      <tr><th>Term</th><th>Meaning</th></tr>
+      <tr><td><code>X<sub>ij</sub></code></td><td>Co-occurrence count of words i and j</td></tr>
+      <tr><td><code>V<sub>i</sub>, V<sub>j</sub></code></td><td>Word vectors being learned</td></tr>
+      <tr><td><code>b<sub>i</sub>, b<sub>j</sub></code></td><td>Bias terms</td></tr>
+      <tr><td><code>f(X<sub>ij</sub>)</code></td><td>Weighting function — reduces impact of very frequent pairs</td></tr>
+    </table>
+
+    <h3>Step 3 — Vector Arithmetic</h3>
+    <p>Once learned, vectors support analogical reasoning:</p>
+    <div class="formula">
+      vector("king") − vector("man") + vector("woman") ≈ vector("queen")
+    </div>
+    <p>Vectors for semantically similar words ("cat", "dog") are closer in embedding space than unrelated words ("cat", "car").</p>
+
+    <h3>Pre-trained GloVe Models</h3>
+    <table>
+      <tr><th>Dataset</th><th>Tokens</th><th>Dimensions</th></tr>
+      <tr><td>Common Crawl</td><td>42 billion</td><td>50, 100, 200, 300</td></tr>
+      <tr><td>Wikipedia 2014 + Gigaword 5</td><td>6 billion</td><td>50, 100, 200, 300</td></tr>
+      <tr><td>Wikipedia 2014</td><td>3.6 billion</td><td>300</td></tr>
+    </table>
+
+    <h3>GloVe vs Word2Vec</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span class="badge badge-glove">GloVe</span></div>
+        <ul>
+          <li>Uses global co-occurrence statistics</li>
+          <li>Matrix factorization approach</li>
+          <li>Captures both local and global context</li>
+          <li>Pre-trained models readily available</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="badge badge-cbow">Word2Vec</span> <span class="badge badge-skip">Skip-Gram</span></div>
+        <ul>
+          <li>Uses local sliding window context</li>
+          <li>Neural network / prediction approach</li>
+          <li>Captures local context well</li>
+          <li>More flexible, can train on custom data</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Applications of GloVe</h3>
+    <ul>
+      <li><strong>Text Classification</strong> — richer word representations improve model accuracy</li>
+      <li><strong>Semantic Similarity</strong> — find similar words/sentences</li>
+      <li><strong>Sentiment Analysis, Machine Translation, Information Retrieval</strong></li>
+    </ul>
+  </div>
+
+  <!-- ========== 10. QUICK REFERENCE ========== -->
+  <div class="section" id="quickref">
+    <div class="section-header">
+      <span class="section-num">10</span>
+      <h2>Quick Reference Summary</h2>
+    </div>
+
+    <div class="summary-box">
+      <h4>The Big Picture — Evolution of Text Representation</h4>
+      <p>
+        <strong>Count Vectorizer</strong> → simple token counts, sparse, no semantics<br>
+        <strong>TF-IDF</strong> → weighted counts, still sparse and no semantics<br>
+        <strong>One-Hot</strong> → binary encoding, no relationships between words<br>
+        <strong>Word2Vec (CBOW)</strong> → dense vectors learned from local context (predict center word)<br>
+        <strong>Word2Vec (Skip-Gram)</strong> → same but predict context from center word; better in practice<br>
+        <strong>GloVe</strong> → dense vectors from global co-occurrence matrix; best of both worlds
+      </p>
+    </div>
+
+    <table>
+      <tr>
+        <th>Method</th>
+        <th>Type</th>
+        <th>Sparse?</th>
+        <th>Semantic?</th>
+        <th>Word Order?</th>
+        <th>Key Idea</th>
+      </tr>
+      <tr>
+        <td>CountVectorizer</td>
+        <td>Count-based</td>
+        <td>Yes</td>
+        <td>No</td>
+        <td>No</td>
+        <td>Token counts per doc</td>
+      </tr>
+      <tr>
+        <td>One-Hot</td>
+        <td>Binary</td>
+        <td>Yes</td>
+        <td>No</td>
+        <td>No</td>
+        <td>Binary category indicator</td>
+      </tr>
+      <tr>
+        <td>CBOW</td>
+        <td>Neural embedding</td>
+        <td>No (dense)</td>
+        <td>Yes</td>
+        <td>Partial</td>
+        <td>Context → center word</td>
+      </tr>
+      <tr>
+        <td>Skip-Gram</td>
+        <td>Neural embedding</td>
+        <td>No (dense)</td>
+        <td>Yes</td>
+        <td>Partial</td>
+        <td>Center word → context</td>
+      </tr>
+      <tr>
+        <td>GloVe</td>
+        <td>Matrix factorization</td>
+        <td>No (dense)</td>
+        <td>Yes</td>
+        <td>Global</td>
+        <td>Global co-occurrence statistics</td>
+      </tr>
+    </table>
+
+    <h3>Formulas to Remember</h3>
+    <div class="highlight purple">
+      <strong>CBOW hidden vector:</strong> v̂ = (v<sub>c1</sub> + v<sub>c2</sub> + ... + v<sub>cn</sub>) / n<br><br>
+      <strong>Softmax output:</strong> P(w | context) = e<sup>z<sub>w</sub></sup> / Σ<sub>k</sub> e<sup>z<sub>k</sub></sup><br><br>
+      <strong>GloVe objective:</strong> J = Σ f(X<sub>ij</sub>)(V<sub>i</sub>·V<sub>j</sub> + b<sub>i</sub> + b<sub>j</sub> − log(X<sub>ij</sub>))<sup>2</sup><br><br>
+      <strong>Analogy:</strong> W("king") − W("man") + W("woman") ≈ W("queen")
+    </div>
+
+    <h3>Common Exam Traps</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">⚠ CBOW vs Skip-Gram direction</div>
+        <p>CBOW: <strong>many → one</strong> (context → center). Skip-Gram: <strong>one → many</strong> (center → context).</p>
+      </div>
+      <div class="card">
+        <div class="card-title">⚠ Hidden layer activation</div>
+        <p>The hidden layer in Word2Vec has <strong>NO activation function</strong>. Only the output uses Softmax.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">⚠ GloVe vs Word2Vec scope</div>
+        <p>Word2Vec = <strong>local</strong> window context. GloVe = <strong>global</strong> corpus statistics. GloVe is not a neural net prediction task.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">⚠ What IS the embedding?</div>
+        <p>The embedding = rows of W (input weight matrix). After training, discard the network — only keep W.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    NLP Final Exam Preparation · Week 2: Word Embeddings · Good Luck!
+  </div>
+
+</div>
+</body>
+</html>
